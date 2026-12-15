@@ -239,29 +239,22 @@ void main() {
     });
   });
 
-  test(
-    'a slow earlier search does not overwrite a later one',
-    skip:
-        'bug: _run has no guard against stale runs, so a search that finishes '
-        'after a newer one replaces its results (state.query goes back to the '
-        'older query)',
-    () async {
-      await tasks.create(const TaskDraft(title: 'Buy milk'));
-      await tasks.create(const TaskDraft(title: 'Bake bread'));
-      final gated = GatedTasks(db);
-      final cubit = build(taskRepo: gated);
-      final starts = StreamIterator(gated.started);
+  test('a slow earlier search does not overwrite a later one', () async {
+    await tasks.create(const TaskDraft(title: 'Buy milk'));
+    await tasks.create(const TaskDraft(title: 'Bake bread'));
+    final gated = GatedTasks(db);
+    final cubit = build(taskRepo: gated);
+    final starts = StreamIterator(gated.started);
 
-      cubit.search('milk');
-      await starts.moveNext();
-      cubit.search('bread');
-      await starts.moveNext();
-      gated.release(1);
-      await resultsFor(cubit, 'bread');
-      gated.release(0);
-      await pumpEventQueue();
-      expect(cubit.state.query, 'bread');
-      expect(cubit.state.tasks.map((t) => t.title), ['Bake bread']);
-    },
-  );
+    cubit.search('milk');
+    await starts.moveNext();
+    cubit.search('bread');
+    await starts.moveNext();
+    gated.release(1);
+    await resultsFor(cubit, 'bread');
+    gated.release(0);
+    await pumpEventQueue();
+    expect(cubit.state.query, 'bread');
+    expect(cubit.state.tasks.map((t) => t.title), ['Bake bread']);
+  });
 }

@@ -41,12 +41,16 @@ class SearchCubit extends Cubit<SearchResults> {
   final ReminderRepository _reminders;
   Timer? _debounce;
 
+  /// Bumped by every run, so a slow earlier run cannot overwrite a later one.
+  int _runs = 0;
+
   void search(String query) {
     _debounce?.cancel();
     _debounce = Timer(delay, () => unawaited(_run(query.trim())));
   }
 
   Future<void> _run(String query) async {
+    final run = ++_runs;
     if (query.isEmpty) {
       if (!isClosed) emit(const SearchResults());
       return;
@@ -61,7 +65,7 @@ class SearchCubit extends Cubit<SearchResults> {
         _notes.notes(NoteFilter(search: query, archived: true, limit: 3)),
         _reminders.reminders(),
       ]);
-      if (isClosed) return;
+      if (isClosed || run != _runs) return;
       emit(
         SearchResults(
           query: query,
